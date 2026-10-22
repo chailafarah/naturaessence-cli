@@ -34,7 +34,7 @@ func TestMotDePasse(t *testing.T) {
 }
 
 func TestHashMalForme(t *testing.T) {
-	for _, stocke := range []string{"", "sans-separateur", "zz:abcd", "abcd:zz"} {
+	for _, stocke := range []string{"", "sans-separateur", "zz:abcd", "abcd:zz", "abcd:", ":abcd"} {
 		_, err := VerifierMotDePasse("secret123", stocke)
 		if !errors.Is(err, ErrFormatHash) {
 			t.Errorf("hash %q : ErrFormatHash attendue, obtenu %v", stocke, err)
