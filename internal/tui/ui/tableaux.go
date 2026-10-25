@@ -1,0 +1,32 @@
+package ui
+
+import (
+	"charm.land/bubbles/v2/table"
+	"charm.land/lipgloss/v2"
+)
+
+func Tableau(colonnes []table.Column, hauteur int) table.Model {
+	// Bubbles v2 exige une largeur : somme des colonnes + 2 de marge par cellule.
+	largeur := 0
+	for _, c := range colonnes {
+		largeur += c.Width + 2
+	}
+	t := table.New(
+		table.WithColumns(colonnes),
+		table.WithFocused(true),
+		table.WithHeight(hauteur),
+		table.WithWidth(largeur),
+	)
+	s := table.DefaultStyles()
+	s.Header = s.Header.Bold(true).Foreground(Rose).
+		BorderStyle(lipgloss.NormalBorder()).BorderBottom(true).BorderForeground(Gris)
+	s.Selected = s.Selected.Bold(true).Foreground(Blanc).Background(Violet)
+	t.SetStyles(s)
+	return t
+}
+
+// Hauteur selon le nombre de lignes, limitée à hauteurMax.
+func AjusterHauteur(t *table.Model, hauteurMax int) {
+	lignes := max(1, min(len(t.Rows()), hauteurMax))
+	t.SetHeight(lignes + 2) // + 2 : en-tête et sa bordure
+}
