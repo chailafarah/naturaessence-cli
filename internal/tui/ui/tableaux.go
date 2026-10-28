@@ -18,9 +18,9 @@ func Tableau(colonnes []table.Column, hauteur int) table.Model {
 		table.WithWidth(largeur),
 	)
 	s := table.DefaultStyles()
-	s.Header = s.Header.Bold(true).Foreground(Rose).
+	s.Header = s.Header.Bold(true).Foreground(Terracotta).
 		BorderStyle(lipgloss.NormalBorder()).BorderBottom(true).BorderForeground(Gris)
-	s.Selected = s.Selected.Bold(true).Foreground(Blanc).Background(Violet)
+	s.Selected = s.Selected.Bold(true).Foreground(Blanc).Background(Sauge)
 	t.SetStyles(s)
 	return t
 }
