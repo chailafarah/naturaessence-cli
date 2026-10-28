@@ -11,7 +11,7 @@ import (
 
 var (
 	styleOption        = lipgloss.NewStyle().Padding(0, 1)
-	styleOptionChoisie = lipgloss.NewStyle().Foreground(Blanc).Background(Violet).Bold(true).Padding(0, 1)
+	styleOptionChoisie = lipgloss.NewStyle().Foreground(Blanc).Background(Sauge).Bold(true).Padding(0, 1)
 )
 
 // Liste d'options navigable aux flèches ou par numéro.

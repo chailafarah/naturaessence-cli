@@ -13,7 +13,7 @@ const QuantiteMax = 999
 
 func Formulaire(groupes ...*huh.Group) *huh.Form {
 	return huh.NewForm(groupes...).
-		WithTheme(huh.ThemeFunc(huh.ThemeCharm)).
+		WithTheme(huh.ThemeFunc(themeBoutique)).
 		WithWidth(60).
 		WithShowHelp(true)
 }
