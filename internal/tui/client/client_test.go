@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"ecommerce-cli/internal/apiclient"
-	"ecommerce-cli/internal/model"
+	"naturaessence-cli/internal/apiclient"
+	"naturaessence-cli/internal/model"
 )
 
 func touche(m *Model, s string) tea.Cmd {

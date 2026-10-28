@@ -1,7 +1,7 @@
 // Package api contient les corps JSON des requêtes et réponses, partagés par les CLI et le serveur.
 package api
 
-import "ecommerce-cli/internal/model"
+import "naturaessence-cli/internal/model"
 
 type Identifiants struct {
 	Email      string `json:"email"`

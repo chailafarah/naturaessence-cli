@@ -10,9 +10,9 @@ import (
 
 	"github.com/lib/pq"
 
-	"ecommerce-cli/internal/auth"
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/ref"
+	"naturaessence-cli/internal/auth"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/ref"
 )
 
 const DureeSession = 24 * time.Hour

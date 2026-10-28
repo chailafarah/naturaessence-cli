@@ -28,7 +28,7 @@ Une fois la base de données démarrée :
 go run ./cmd/server
 ```
 
-Le serveur tourne sur le port 8080. Au premier lancement, il crée un compte admin (`admin@ecommerce.local` / `admin123`) et quelques produits.
+Le serveur tourne sur le port 8080. Au premier lancement, il crée un compte admin (`admin@naturaessence.local` / `admin123`) et quelques produits.
 
 Les codes de confirmation ne sont pas envoyés par email : ils s'affichent dans le terminal du serveur.
 

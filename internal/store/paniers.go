@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/ref"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/ref"
 )
 
 // Accepte la base (*sql.DB) ou une transaction (*sql.Tx) : idPanier et

@@ -4,8 +4,8 @@ import (
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/tui/ui"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/tui/ui"
 )
 
 func (m *Model) chargerCommandes() tea.Cmd {

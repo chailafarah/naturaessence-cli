@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"time"
 
-	"ecommerce-cli/internal/server"
-	"ecommerce-cli/internal/store"
+	"naturaessence-cli/internal/server"
+	"naturaessence-cli/internal/store"
 )
 
 func env(nom, defaut string) string {
@@ -23,7 +23,7 @@ func env(nom, defaut string) string {
 }
 
 func main() {
-	dsn := env("DATABASE_URL", "postgres://ecommerce:ecommerce@localhost:5434/ecommerce?sslmode=disable")
+	dsn := env("DATABASE_URL", "postgres://naturaessence:naturaessence@localhost:5434/naturaessence?sslmode=disable")
 	addr := env("HTTP_ADDR", ":8080")
 
 	// 10 s maximum pour se connecter et préparer la base.
@@ -39,7 +39,7 @@ func main() {
 	if err := st.Migrer(ctxDemarrage); err != nil {
 		log.Fatal(err)
 	}
-	if err := st.Initialiser(ctxDemarrage, env("ADMIN_EMAIL", "admin@ecommerce.local"), env("ADMIN_PASSWORD", "admin123")); err != nil {
+	if err := st.Initialiser(ctxDemarrage, env("ADMIN_EMAIL", "admin@naturaessence.local"), env("ADMIN_PASSWORD", "admin123")); err != nil {
 		log.Fatal(err)
 	}
 

@@ -1,4 +1,4 @@
-module ecommerce-cli
+module naturaessence-cli
 
 go 1.27.2
 

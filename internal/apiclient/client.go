@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"ecommerce-cli/internal/api"
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/paiement"
+	"naturaessence-cli/internal/api"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/paiement"
 )
 
 // Après Connecter, le jeton est envoyé avec chaque requête.

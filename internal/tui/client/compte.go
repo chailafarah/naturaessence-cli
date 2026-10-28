@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 
-	"ecommerce-cli/internal/tui/ui"
+	"naturaessence-cli/internal/tui/ui"
 )
 
 func validerMotDePasse(s string) error {

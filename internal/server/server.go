@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 
-	"ecommerce-cli/internal/api"
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/paiement"
-	"ecommerce-cli/internal/store"
+	"naturaessence-cli/internal/api"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/paiement"
+	"naturaessence-cli/internal/store"
 )
 
 // Implémentée par ExpediteurLog, qui affiche les emails dans la console.
