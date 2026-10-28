@@ -1,6 +1,6 @@
-# ecommerce-cli
+# Boutique NaturaEssence
 
-Une boutique en ligne qui s'utilise depuis le terminal, écrite en Go.
+Une boutique de produits naturels qui s'utilise depuis le terminal, écrite en Go.
 
 Projet réalisé par Chaimaa Faris et Farid gouirah.
 
@@ -38,6 +38,16 @@ Pour lancer la base et le serveur ensemble avec Docker :
 docker compose --profile full up --build
 ```
 
+## Lancer l'application client
+
+Avec le serveur démarré, dans un autre terminal :
+
+```bash
+go run ./cmd/client
+```
+
+On peut créer un compte, chercher des produits, remplir son panier, payer et suivre ses commandes. Pour le paiement, la carte de test `4242 4242 4242 4242` fonctionne avec une date d'expiration future et n'importe quel CVC à 3 chiffres.
+
 ## Contenu du projet
 
 - `internal/model` : les produits, paniers, commandes et utilisateurs
@@ -47,12 +57,15 @@ docker compose --profile full up --build
 - `internal/paiement` : la vérification des cartes bancaires
 - `internal/api` : les données échangées avec le serveur
 - `internal/server` : le serveur HTTP
+- `internal/apiclient` : les appels au serveur depuis les applications
+- `internal/tui/ui` : les éléments d'interface communs (styles, menu, tableaux, formulaires)
+- `internal/tui/client` : les écrans de l'application client
 
 ## Avancement
 
 - [x] Modèles
 - [x] Base de données
 - [x] Serveur HTTP
-- [ ] Application client
+- [x] Application client
 - [ ] Application admin
 - [ ] Accès SSH
