@@ -1,0 +1,81 @@
+package client
+
+import (
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"ecommerce-cli/internal/apiclient"
+	"ecommerce-cli/internal/model"
+)
+
+func touche(m *Model, s string) tea.Cmd {
+	_, cmd := m.Update(tea.KeyPressMsg{Code: []rune(s)[0], Text: s})
+	return cmd
+}
+
+func TestNavigationAccueil(t *testing.T) {
+	m := New(apiclient.New("http://localhost:0"))
+	touche(m, "2")
+	if m.ecran != ecranFormulaire || m.formTitre != "Créer un compte" {
+		t.Fatalf("touche 2 : écran %d « %s », attendu le formulaire d'inscription", m.ecran, m.formTitre)
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.ecran != ecranAccueil {
+		t.Fatalf("échap : écran %d, attendu l'accueil", m.ecran)
+	}
+	if cmd := touche(m, "q"); cmd == nil {
+		t.Fatal("q sur l'accueil doit quitter")
+	} else if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("q sur l'accueil doit renvoyer tea.Quit")
+	}
+}
+
+func TestFiltreDepuisSaisie(t *testing.T) {
+	f, err := filtreDepuisSaisie(" huile ", "", "Hydrolats", "", "10,50", "", "7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Nom != "huile" || f.Categorie != "Hydrolats" || f.PrixMax != 1050 || f.TTCMax != 700 || f.PrixMin != 0 {
+		t.Fatalf("filtre inattendu : %+v", f)
+	}
+	if _, err := filtreDepuisSaisie("", "", "", "abc", "", "", ""); err == nil {
+		t.Fatal("un prix invalide doit être refusé")
+	}
+}
+
+func TestDescriptionFiltre(t *testing.T) {
+	if got := descriptionFiltre(model.FiltreProduit{}); got != "aucun filtre" {
+		t.Fatalf("obtenu %q", got)
+	}
+	got := descriptionFiltre(model.FiltreProduit{Nom: "huile", TTCMax: 700})
+	if !strings.Contains(got, "nom~huile") || !strings.Contains(got, "TTC …–7,00 €") {
+		t.Fatalf("obtenu %q", got)
+	}
+}
+
+func TestQuantitePanier(t *testing.T) {
+	for _, s := range []string{"0", "5", "999"} {
+		if err := validerNouvelleQuantite(s); err != nil {
+			t.Errorf("%q : %v", s, err)
+		}
+	}
+	for _, s := range []string{"-1", "1000", "abc"} {
+		if validerNouvelleQuantite(s) == nil {
+			t.Errorf("%q devrait être refusé", s)
+		}
+	}
+	m := New(apiclient.New("http://localhost:0"))
+	if cmd := m.modifierQuantite(1, 1000); cmd != nil || m.flash == "" {
+		t.Fatal("au-delà du maximum : aucun appel au serveur et un message d'erreur attendu")
+	}
+}
+
+func TestLignesPanier(t *testing.T) {
+	p := model.Panier{Lignes: []model.LignePanier{{Produit: model.Produit{Nom: "Lavande", PrixHT: 545}, Quantite: 2}}}
+	lignes := lignesPanier(p)
+	if len(lignes) != 1 || lignes[0][1] != "2" || lignes[0][2] != "6,54 €" || lignes[0][3] != "13,08 €" {
+		t.Fatalf("ligne inattendue : %v", lignes)
+	}
+}
