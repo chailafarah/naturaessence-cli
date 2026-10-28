@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"ecommerce-cli/internal/model"
+	"naturaessence-cli/internal/model"
 )
 
 var produitsDemo = []model.Produit{

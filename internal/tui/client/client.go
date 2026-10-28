@@ -10,9 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 
-	"ecommerce-cli/internal/apiclient"
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/tui/ui"
+	"naturaessence-cli/internal/apiclient"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/tui/ui"
 )
 
 type ecran int

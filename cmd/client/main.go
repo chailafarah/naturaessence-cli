@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"ecommerce-cli/internal/apiclient"
-	"ecommerce-cli/internal/tui/client"
+	"naturaessence-cli/internal/apiclient"
+	"naturaessence-cli/internal/tui/client"
 )
 
 func main() {

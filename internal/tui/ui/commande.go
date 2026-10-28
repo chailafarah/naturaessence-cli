@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"ecommerce-cli/internal/model"
+	"naturaessence-cli/internal/model"
 )
 
 func DetailCommande(c model.Commande) string {

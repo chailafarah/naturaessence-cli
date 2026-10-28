@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"ecommerce-cli/internal/model"
-	"ecommerce-cli/internal/ref"
+	"naturaessence-cli/internal/model"
+	"naturaessence-cli/internal/ref"
 )
 
 // Même calcul que model.TTC, pour filtrer sur le prix TTC en SQL.
