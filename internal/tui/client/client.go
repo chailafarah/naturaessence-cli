@@ -215,7 +215,7 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 		m.chargement = false
 		m.produits = msg.produits
 		m.categories = msg.categories
-		m.tableCatalogue.SetRows(lignesCatalogue(m.produits))
+		ui.RemplirTableau(&m.tableCatalogue, lignesCatalogue(m.produits))
 		m.tableCatalogue.SetCursor(0)
 		m.ajusterTableaux()
 	case panierMsg:
@@ -228,7 +228,7 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 	case commandesMsg:
 		m.chargement = false
 		m.commandes = msg
-		m.tableCommandes.SetRows(lignesCommandes(m.commandes))
+		ui.RemplirTableau(&m.tableCommandes, lignesCommandes(m.commandes))
 		m.ajusterTableaux()
 	case payeMsg:
 		m.majPanier(model.Panier{})
@@ -244,10 +244,7 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 
 func (m *Model) majPanier(p model.Panier) {
 	m.panier = p
-	m.tablePanier.SetRows(lignesPanier(p))
-	if m.tablePanier.Cursor() >= len(p.Lignes) {
-		m.tablePanier.SetCursor(max(0, len(p.Lignes)-1))
-	}
+	ui.RemplirTableau(&m.tablePanier, lignesPanier(p))
 	m.ajusterTableaux()
 }
 

@@ -25,6 +25,14 @@ func Tableau(colonnes []table.Column, hauteur int) table.Model {
 	return t
 }
 
+// Bubbles laisse le curseur à -1 après une liste vide : sans SetCursor, aucune ligne ne s'affiche ensuite.
+func RemplirTableau(t *table.Model, lignes []table.Row) {
+	t.SetRows(lignes)
+	if t.Cursor() < 0 && len(lignes) > 0 {
+		t.SetCursor(0)
+	}
+}
+
 // Hauteur selon le nombre de lignes, limitée à hauteurMax.
 func AjusterHauteur(t *table.Model, hauteurMax int) {
 	lignes := max(1, min(len(t.Rows()), hauteurMax))

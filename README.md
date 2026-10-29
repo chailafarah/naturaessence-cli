@@ -48,6 +48,16 @@ go run ./cmd/client
 
 On peut créer un compte, chercher des produits, remplir son panier, payer et suivre ses commandes. Pour le paiement, la carte de test `4242 4242 4242 4242` fonctionne avec une date d'expiration future et n'importe quel CVC à 3 chiffres.
 
+## Lancer l'application admin
+
+Avec le serveur démarré, dans un autre terminal :
+
+```bash
+go run ./cmd/admin
+```
+
+Connectez-vous avec le compte admin. L'administrateur gère les commandes (changer le statut, en créer une pour un client), les utilisateurs et les produits.
+
 ## Contenu du projet
 
 - `internal/model` : les produits, paniers, commandes et utilisateurs
@@ -60,6 +70,7 @@ On peut créer un compte, chercher des produits, remplir son panier, payer et su
 - `internal/apiclient` : les appels au serveur depuis les applications
 - `internal/tui/ui` : les éléments d'interface communs (styles, menu, tableaux, formulaires)
 - `internal/tui/client` : les écrans de l'application client
+- `internal/tui/admin` : les écrans de l'application admin
 
 ## Avancement
 
@@ -67,5 +78,5 @@ On peut créer un compte, chercher des produits, remplir son panier, payer et su
 - [x] Base de données
 - [x] Serveur HTTP
 - [x] Application client
-- [ ] Application admin
+- [x] Application admin
 - [ ] Accès SSH
