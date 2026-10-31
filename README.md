@@ -58,6 +58,28 @@ go run ./cmd/admin
 
 Connectez-vous avec le compte admin. L'administrateur gère les commandes (changer le statut, en créer une pour un client), les utilisateurs et les produits.
 
+## Accès par SSH
+
+Avec le serveur démarré, dans un autre terminal :
+
+```bash
+go run ./cmd/ssh
+```
+
+Pour ouvrir l'application client :
+
+```bash
+ssh -p 2222 client@localhost
+```
+
+Pour ouvrir l'application admin :
+
+```bash
+ssh -p 2222 admin@localhost
+```
+
+À la première connexion, répondez `yes`. Si un mot de passe est demandé, tapez ce que vous voulez : on se connecte ensuite dans l'application.
+
 ## Contenu du projet
 
 - `internal/model` : les produits, paniers, commandes et utilisateurs
@@ -79,4 +101,4 @@ Connectez-vous avec le compte admin. L'administrateur gère les commandes (chang
 - [x] Serveur HTTP
 - [x] Application client
 - [x] Application admin
-- [ ] Accès SSH
+- [x] Accès SSH
