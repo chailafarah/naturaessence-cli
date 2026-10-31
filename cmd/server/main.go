@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -53,9 +54,14 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
+	// Port ouvert avant le message : « démarrée » ne s'affiche que si le port est libre.
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatalf("serveur HTTP : %v", err)
+	}
+	log.Printf("API HTTP démarrée sur %s", addr)
 	go func() {
-		log.Printf("API HTTP démarrée sur %s", addr)
-		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := httpServer.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("serveur HTTP : %v", err)
 		}
 	}()
