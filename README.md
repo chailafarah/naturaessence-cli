@@ -87,13 +87,13 @@ La boutique tourne aussi sur un serveur Azure. Pas besoin d'installer quoi que c
 Pour ouvrir l'application client :
 
 ```bash
-ssh -p 2222 client@naturaessence.austriaeast.cloudapp.azure.com
+ssh client@naturaessence.chailas.dev
 ```
 
 Pour ouvrir l'application admin :
 
 ```bash
-ssh -p 2222 admin@naturaessence.austriaeast.cloudapp.azure.com
+ssh admin@naturaessence.chailas.dev
 ```
 
 Comme en local, répondez `yes` à la première connexion et tapez ce que vous voulez si un mot de passe SSH est demandé.
@@ -112,7 +112,7 @@ Puis lancez la base, le serveur et l'accès SSH :
 docker compose -f compose.vps.yaml up -d --build
 ```
 
-Seul le port 2222 est ouvert sur Internet. La base de données et le serveur HTTP restent accessibles uniquement à l'intérieur du serveur.
+L'application répond sur le port 22, le port SSH par défaut : pas besoin d'ajouter `-p`. L'accès d'administration du serveur passe donc par un autre port. La base de données et le serveur HTTP restent accessibles uniquement à l'intérieur du serveur.
 
 ## Contenu du projet
 

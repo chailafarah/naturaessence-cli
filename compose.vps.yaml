@@ -38,7 +38,8 @@ services:
       SSH_ADDR: ":2222"
       API_URL: http://server:8080
     ports:
-      - "2222:2222"
+      # Le port 22 du serveur est réservé à l'application ; l'administration passe par le 2200.
+      - "22:2222"
     volumes:
       # Garde la clé du serveur SSH entre deux mises à jour.
       - sshkey:/app/.ssh
