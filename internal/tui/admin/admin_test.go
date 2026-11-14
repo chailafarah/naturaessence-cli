@@ -3,6 +3,7 @@ package admin
 import (
 	"errors"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -95,6 +96,63 @@ func TestValiderPrixHT(t *testing.T) {
 		if err := validerPrixHT(s); err == nil {
 			t.Errorf("%q accepté", s)
 		}
+	}
+}
+
+func TestLignesProduits(t *testing.T) {
+	tests := []struct {
+		nom     string
+		produit model.Produit
+		attendu []string
+	}{
+		{"prix avec centimes", model.Produit{Ref: "PDT-A1B2C3", Nom: "Huile de lavande", Categorie: "Huiles", PrixHT: 545},
+			[]string{"PDT-A1B2C3", "Huile de lavande", "Huiles", "5,45 €", "6,54 €"}},
+		{"prix rond", model.Produit{Ref: "PDT-D4E5F6", Nom: "Savon", Categorie: "Savons", PrixHT: 100},
+			[]string{"PDT-D4E5F6", "Savon", "Savons", "1,00 €", "1,20 €"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.nom, func(t *testing.T) {
+			lignes := lignesProduits([]model.Produit{tt.produit})
+			if len(lignes) != 1 || len(lignes[0]) != len(tt.attendu) {
+				t.Fatalf("lignes = %v", lignes)
+			}
+			for i, v := range tt.attendu {
+				if lignes[0][i] != v {
+					t.Errorf("colonne %d = %q, attendu %q", i, lignes[0][i], v)
+				}
+			}
+		})
+	}
+	if lignes := lignesProduits(nil); len(lignes) != 0 {
+		t.Errorf("liste vide : %d lignes", len(lignes))
+	}
+}
+
+func TestLignesCommandes(t *testing.T) {
+	date := time.Date(2026, 11, 3, 14, 30, 0, 0, time.Local)
+	lavande := model.Produit{PrixHT: 545}
+	tests := []struct {
+		nom      string
+		commande model.Commande
+		statut   string
+		total    string
+	}{
+		{"payée, deux articles", model.Commande{Ref: "CMD-123456", Email: "a@test.fr", Date: date, Statut: model.StatutPaye,
+			Lignes: []model.LignePanier{{Produit: lavande, Quantite: 2}}}, "Payé", "13,08 €"},
+		{"annulée, sans ligne", model.Commande{Ref: "CMD-654321", Email: "b@test.fr", Date: date, Statut: model.StatutAnnule},
+			"Annulé", "0,00 €"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.nom, func(t *testing.T) {
+			lignes := lignesCommandes([]model.Commande{tt.commande})
+			l := lignes[0]
+			if l[0] != tt.commande.Ref || l[1] != tt.commande.Email || l[2] != "03/11/2026 14:30" {
+				t.Errorf("début de ligne = %v", l[:3])
+			}
+			if l[3] != tt.statut || l[4] != tt.total {
+				t.Errorf("statut %q total %q, attendu %q %q", l[3], l[4], tt.statut, tt.total)
+			}
+		})
 	}
 }
 
