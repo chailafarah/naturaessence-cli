@@ -2,7 +2,7 @@
 
 Une boutique de produits naturels qui s'utilise depuis le terminal, écrite en Go.
 
-Projet réalisé par Chaimaa Faris et Farid gouirah.
+Projet réalisé par Chaimaa Faris et Farid Gouirah.
 
 ## Installation
 
@@ -13,6 +13,8 @@ Démarrer la base de données :
 ```bash
 docker compose up -d db
 ```
+
+La base PostgreSQL utilise le port 5434.
 
 Lancer les tests :
 
@@ -116,6 +118,10 @@ L'application répond sur le port 22, le port SSH par défaut : pas besoin d'ajo
 
 ## Contenu du projet
 
+- `cmd/server` : le serveur HTTP à lancer
+- `cmd/client` : l'application client
+- `cmd/admin` : l'application admin
+- `cmd/ssh` : l'accès par SSH
 - `internal/model` : les produits, paniers, commandes et utilisateurs
 - `internal/ref` : les références comme `PDT-7D2K8N` et les codes de confirmation
 - `internal/auth` : les mots de passe et les sessions
@@ -127,12 +133,3 @@ L'application répond sur le port 22, le port SSH par défaut : pas besoin d'ajo
 - `internal/tui/ui` : les éléments d'interface communs (styles, menu, tableaux, formulaires)
 - `internal/tui/client` : les écrans de l'application client
 - `internal/tui/admin` : les écrans de l'application admin
-
-## Avancement
-
-- [x] Modèles
-- [x] Base de données
-- [x] Serveur HTTP
-- [x] Application client
-- [x] Application admin
-- [x] Accès SSH
