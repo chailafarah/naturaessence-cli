@@ -80,6 +80,40 @@ ssh -p 2222 admin@localhost
 
 À la première connexion, répondez `yes`. Si un mot de passe est demandé, tapez ce que vous voulez : on se connecte ensuite dans l'application.
 
+## Version en ligne
+
+La boutique tourne aussi sur un serveur Azure. Pas besoin d'installer quoi que ce soit, il suffit d'un terminal.
+
+Pour ouvrir l'application client :
+
+```bash
+ssh -p 2222 client@naturaessence.austriaeast.cloudapp.azure.com
+```
+
+Pour ouvrir l'application admin :
+
+```bash
+ssh -p 2222 admin@naturaessence.austriaeast.cloudapp.azure.com
+```
+
+Comme en local, répondez `yes` à la première connexion et tapez ce que vous voulez si un mot de passe SSH est demandé.
+
+### Mettre en ligne sur un serveur
+
+Sur un serveur Linux avec Docker, copiez le projet puis créez le fichier `.env` à partir de l'exemple, avec vos propres mots de passe :
+
+```bash
+cp .env.example .env
+```
+
+Puis lancez la base, le serveur et l'accès SSH :
+
+```bash
+docker compose -f compose.vps.yaml up -d --build
+```
+
+Seul le port 2222 est ouvert sur Internet. La base de données et le serveur HTTP restent accessibles uniquement à l'intérieur du serveur.
+
 ## Contenu du projet
 
 - `internal/model` : les produits, paniers, commandes et utilisateurs
