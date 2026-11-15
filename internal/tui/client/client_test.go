@@ -45,6 +45,24 @@ func TestFiltreDepuisSaisie(t *testing.T) {
 	}
 }
 
+// Rouvrir la recherche puis valider sans rien toucher doit garder le même filtre.
+func TestSaisiePrixConserveLeFiltre(t *testing.T) {
+	for centimes, attendu := range map[int64]string{0: "", 5: "0,05", 700: "7,00", 1050: "10,50"} {
+		if got := saisiePrix(centimes); got != attendu {
+			t.Errorf("saisiePrix(%d) = %q ; attendu %q", centimes, got, attendu)
+		}
+	}
+	avant := model.FiltreProduit{Nom: "huile", PrixMin: 450, PrixMax: 1050, TTCMin: 5, TTCMax: 700}
+	apres, err := filtreDepuisSaisie(avant.Nom, avant.Description, avant.Categorie,
+		saisiePrix(avant.PrixMin), saisiePrix(avant.PrixMax), saisiePrix(avant.TTCMin), saisiePrix(avant.TTCMax))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if apres != avant {
+		t.Fatalf("filtre modifié : %+v ; attendu %+v", apres, avant)
+	}
+}
+
 func TestDescriptionFiltre(t *testing.T) {
 	if got := descriptionFiltre(model.FiltreProduit{}); got != "aucun filtre" {
 		t.Fatalf("obtenu %q", got)

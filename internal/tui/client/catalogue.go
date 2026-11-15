@@ -129,9 +129,19 @@ func filtreDepuisSaisie(nom, description, categorie, prixMin, prixMax, ttcMin, t
 	return f, nil
 }
 
+// Inverse de ui.ParsePrix : 1250 -> "12,50" ; 0 (pas de filtre) -> champ vide.
+func saisiePrix(centimes int64) string {
+	if centimes == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d,%02d", centimes/100, centimes%100)
+}
+
+// Le formulaire s'ouvre avec le filtre en cours : on peut modifier un critère sans ressaisir les autres.
 func (m *Model) formulaireRecherche() tea.Cmd {
 	nom, description, categorie := m.filtre.Nom, m.filtre.Description, m.filtre.Categorie
-	var prixMin, prixMax, ttcMin, ttcMax string
+	prixMin, prixMax := saisiePrix(m.filtre.PrixMin), saisiePrix(m.filtre.PrixMax)
+	ttcMin, ttcMax := saisiePrix(m.filtre.TTCMin), saisiePrix(m.filtre.TTCMax)
 
 	options := []huh.Option[string]{huh.NewOption("Toutes", "")}
 	for _, c := range m.categories {
