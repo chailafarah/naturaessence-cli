@@ -97,3 +97,29 @@ func TestLignesPanier(t *testing.T) {
 		t.Fatalf("ligne inattendue : %v", lignes)
 	}
 }
+
+func connecte() *Model {
+	m := New(apiclient.New("http://localhost:0"))
+	m.Update(connecteMsg(model.Utilisateur{ID: 1, Email: "a@test.fr"}))
+	return m
+}
+
+// Après une déconnexion, rien du compte précédent ne reste dans l'application.
+func TestDeconnexionOublieLeCompte(t *testing.T) {
+	m := connecte()
+	m.filtre = model.FiltreProduit{Nom: "huile"}
+	m.Update(commandesMsg{{Ref: "CMD-AAAAAA"}})
+	m.Update(panierMsg(model.Panier{Lignes: []model.LignePanier{{Quantite: 2}}}))
+
+	m.Update(deconnecteMsg{})
+	if m.ecran != ecranAccueil || m.utilisateur.ID != 0 {
+		t.Fatalf("écran %d, utilisateur %d : attendu l'accueil sans utilisateur", m.ecran, m.utilisateur.ID)
+	}
+	if len(m.commandes) != 0 || len(m.tableCommandes.Rows()) != 0 || len(m.panier.Lignes) != 0 {
+		t.Errorf("il reste %d commandes, %d lignes affichées, %d lignes de panier",
+			len(m.commandes), len(m.tableCommandes.Rows()), len(m.panier.Lignes))
+	}
+	if m.filtre != (model.FiltreProduit{}) {
+		t.Errorf("filtre conservé : %+v", m.filtre)
+	}
+}

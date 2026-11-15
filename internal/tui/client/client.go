@@ -191,15 +191,14 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 		m.flash = ui.Succes(string(msg))
 	case connecteMsg:
 		m.chargement = false
+		m.oublierCompte() // au cas où une réponse du compte précédent serait arrivée après sa déconnexion
 		m.utilisateur = model.Utilisateur(msg)
 		m.ecran = ecranMenu
 		m.flash = ui.Succes("Bienvenue " + m.utilisateur.Email + " !")
 		return m.chargerPanier(), true
 	case deconnecteMsg:
 		m.chargement = false
-		m.utilisateur = model.Utilisateur{}
-		m.panier = model.Panier{}
-		m.ecran = ecranAccueil
+		m.oublierCompte()
 		m.flash = ui.Succes("À bientôt !")
 	case inscritMsg:
 		m.chargement = false
@@ -240,6 +239,19 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	return nil, true
+}
+
+// Efface tout ce qui appartient au compte et revient à l'accueil : la personne suivante
+// sur la même application ne voit ni les commandes ni la recherche de la précédente.
+func (m *Model) oublierCompte() {
+	m.utilisateur = model.Utilisateur{}
+	m.filtre = model.FiltreProduit{}
+	m.produits = nil
+	m.commandes = nil
+	ui.RemplirTableau(&m.tableCatalogue, nil)
+	ui.RemplirTableau(&m.tableCommandes, nil)
+	m.majPanier(model.Panier{})
+	m.ecran = ecranAccueil
 }
 
 func (m *Model) majPanier(p model.Panier) {
