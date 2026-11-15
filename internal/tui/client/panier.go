@@ -61,18 +61,21 @@ func (m *Model) touchePanier(msg tea.KeyPressMsg) tea.Cmd {
 	if i >= 0 && i < len(m.panier.Lignes) {
 		ligne = &m.panier.Lignes[i]
 	}
+	// Une modification à la fois : tant que le serveur n'a pas répondu, la quantité affichée
+	// n'est plus à jour, et deux appuis rapides sur + enverraient deux fois la même valeur.
+	modifiable := ligne != nil && !m.chargement
 
 	switch msg.String() {
 	case "+", "=":
-		if ligne != nil {
+		if modifiable {
 			return m.modifierQuantite(ligne.Produit.ID, ligne.Quantite+1)
 		}
 	case "-":
-		if ligne != nil {
+		if modifiable {
 			return m.modifierQuantite(ligne.Produit.ID, ligne.Quantite-1)
 		}
 	case "x", "delete", "backspace":
-		if ligne != nil {
+		if modifiable {
 			id := ligne.Produit.ID
 			return m.lancer(appel(func() (tea.Msg, error) {
 				p, err := m.api.SupprimerDuPanier(id)

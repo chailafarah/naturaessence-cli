@@ -15,9 +15,19 @@ import (
 	"naturaessence-cli/internal/store"
 )
 
-func validerIdentifiants(email, motDePasse string) error {
-	if _, err := mail.ParseAddress(email); err != nil {
+// mail.ParseAddress accepte aussi "Bob <bob@x.com>" : on exige l'adresse seule,
+// sinon un même email pourrait créer plusieurs comptes sous des écritures différentes.
+func validerEmail(email string) error {
+	adresse, err := mail.ParseAddress(email)
+	if err != nil || adresse.Address != strings.TrimSpace(email) {
 		return errors.New("email invalide")
+	}
+	return nil
+}
+
+func validerIdentifiants(email, motDePasse string) error {
+	if err := validerEmail(email); err != nil {
+		return err
 	}
 	if len(motDePasse) < 6 {
 		return errors.New("le mot de passe doit faire au moins 6 caractères")
@@ -45,7 +55,7 @@ func (s *Server) inscription(w http.ResponseWriter, r *http.Request) {
 		gererErreur(w, fmt.Errorf("envoi email : %w", err))
 		return
 	}
-	ecrireJSON(w, http.StatusCreated, api.Message{Message: "Compte créé. Un code de confirmation a été envoyé à " + u.Email})
+	ecrireJSON(w, http.StatusCreated, api.Message{Message: "Compte créé. Un code de confirmation, valable 15 minutes, a été envoyé à " + u.Email})
 }
 
 func (s *Server) confirmation(w http.ResponseWriter, r *http.Request) {
@@ -66,6 +76,22 @@ func (s *Server) connexion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jeton, u, err := s.store.Connecter(r.Context(), req.Email, req.MotDePasse)
+	if errors.Is(err, store.ErrNonConfirme) {
+		// Bon mot de passe, compte non confirmé : si le code a expiré, un nouveau est envoyé.
+		code, errCode := s.store.RenouvelerCodeConfirmation(r.Context(), req.Email)
+		if errCode != nil {
+			gererErreur(w, errCode)
+			return
+		}
+		if code != "" {
+			if err := s.mail.Envoyer(u.Email, "Confirmez votre inscription", "Votre code de confirmation : "+code); err != nil {
+				gererErreur(w, fmt.Errorf("envoi email : %w", err))
+				return
+			}
+			ecrireErreur(w, http.StatusUnauthorized, "compte non confirmé : un nouveau code vous a été envoyé par email")
+			return
+		}
+	}
 	if err != nil {
 		gererErreur(w, err)
 		return
@@ -88,19 +114,19 @@ func (s *Server) motDePasseOubli(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code, err := s.store.DemanderReinitialisation(r.Context(), req.Email)
-	switch {
-	case errors.Is(err, store.ErrIntrouvable):
-		// Email inconnu : même réponse, pour ne pas révéler quels comptes existent.
-	case err != nil:
+	if err != nil {
 		gererErreur(w, err)
 		return
-	default:
+	}
+	// Code vide : email inconnu ou code précédent encore valable. La réponse reste la même,
+	// pour ne pas révéler quels comptes existent.
+	if code != "" {
 		if err := s.mail.Envoyer(req.Email, "Réinitialisation du mot de passe", "Votre code : "+code); err != nil {
 			gererErreur(w, fmt.Errorf("envoi email : %w", err))
 			return
 		}
 	}
-	ecrireJSON(w, http.StatusOK, api.Message{Message: "Si ce compte existe, un code a été envoyé par email."})
+	ecrireJSON(w, http.StatusOK, api.Message{Message: "Si ce compte existe, un code valable 15 minutes a été envoyé par email."})
 }
 
 func (s *Server) motDePasseReinit(w http.ResponseWriter, r *http.Request) {
@@ -360,7 +386,7 @@ func (s *Server) creerUtilisateur(w http.ResponseWriter, r *http.Request, _ mode
 	ecrireJSON(w, http.StatusCreated, u)
 }
 
-func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, _ model.Utilisateur) {
+func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, admin model.Utilisateur) {
 	id, ok := idDepuisChemin(w, r, "id")
 	if !ok {
 		return
@@ -369,8 +395,8 @@ func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, _ m
 	if !lireJSON(w, r, &req) {
 		return
 	}
-	if _, err := mail.ParseAddress(req.Email); err != nil {
-		ecrireErreur(w, http.StatusBadRequest, "email invalide")
+	if err := validerEmail(req.Email); err != nil {
+		ecrireErreur(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if req.MotDePasse != "" && len(req.MotDePasse) < 6 {
@@ -379,6 +405,11 @@ func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, _ m
 	}
 	if !validerRole(req.Role) {
 		ecrireErreur(w, http.StatusBadRequest, "rôle invalide")
+		return
+	}
+	// Vérifié ici et pas seulement dans la CLI : sans administrateur, plus personne ne peut gérer la boutique.
+	if id == admin.ID && req.Role != model.RoleAdmin {
+		ecrireErreur(w, http.StatusBadRequest, "vous ne pouvez pas retirer votre propre rôle administrateur")
 		return
 	}
 	if err := s.store.ModifierUtilisateur(r.Context(), id, req.Email, req.Role, req.MotDePasse); err != nil {

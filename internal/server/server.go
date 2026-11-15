@@ -128,6 +128,7 @@ func gererErreur(w http.ResponseWriter, err error) {
 		ecrireErreur(w, http.StatusUnauthorized, err.Error())
 	case errors.Is(err, store.ErrCodeInvalide),
 		errors.Is(err, store.ErrPanierVide),
+		errors.Is(err, store.ErrQuantite),
 		errors.Is(err, store.ErrRaisonManquante),
 		errors.As(err, &carteErr):
 		ecrireErreur(w, http.StatusBadRequest, err.Error())

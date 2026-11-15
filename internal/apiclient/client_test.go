@@ -115,3 +115,55 @@ func TestFiltresDansURL(t *testing.T) {
 		})
 	}
 }
+
+// Le serveur refuse le jeton (401) : l'erreur est ErrSessionExpiree et le jeton n'est plus envoyé.
+func TestSessionExpiree(t *testing.T) {
+	var autorisations []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/connexion" {
+			json.NewEncoder(w).Encode(api.Session{Jeton: "abc123"})
+			return
+		}
+		autorisations = append(autorisations, r.Header.Get("Authorization"))
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"erreur":"session invalide"}`))
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL)
+	if _, err := c.Connecter("client@test.fr", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Panier(); !errors.Is(err, ErrSessionExpiree) {
+		t.Fatalf("erreur = %v, attendu ErrSessionExpiree", err)
+	}
+	// Sans jeton, un 401 est une erreur ordinaire (« connexion requise »).
+	_, err := c.Panier()
+	var apiErr APIError
+	if !errors.As(err, &apiErr) || apiErr.Statut != http.StatusUnauthorized {
+		t.Fatalf("erreur = %v, attendu une APIError 401", err)
+	}
+	if len(autorisations) != 2 || autorisations[0] != "Bearer abc123" || autorisations[1] != "" {
+		t.Errorf("en-têtes Authorization = %q, attendu le jeton puis rien", autorisations)
+	}
+}
+
+// Se déconnecter avec une session déjà expirée n'est pas une erreur.
+func TestDeconnexionSessionExpiree(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/connexion" {
+			json.NewEncoder(w).Encode(api.Session{Jeton: "abc123"})
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL)
+	if _, err := c.Connecter("client@test.fr", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Deconnecter(); err != nil {
+		t.Fatalf("déconnexion : %v, attendu aucune erreur", err)
+	}
+}

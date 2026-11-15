@@ -2,6 +2,7 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -185,21 +186,23 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case erreurMsg:
 		m.chargement = false
+		if errors.Is(msg.err, apiclient.ErrSessionExpiree) {
+			m.oublierCompte() // retour à l'accueil pour se reconnecter
+		}
 		m.flash = ui.Erreur(msg.err)
 	case infoMsg:
 		m.chargement = false
 		m.flash = ui.Succes(string(msg))
 	case connecteMsg:
 		m.chargement = false
+		m.oublierCompte() // au cas où une réponse du compte précédent serait arrivée après sa déconnexion
 		m.utilisateur = model.Utilisateur(msg)
 		m.ecran = ecranMenu
 		m.flash = ui.Succes("Bienvenue " + m.utilisateur.Email + " !")
 		return m.chargerPanier(), true
 	case deconnecteMsg:
 		m.chargement = false
-		m.utilisateur = model.Utilisateur{}
-		m.panier = model.Panier{}
-		m.ecran = ecranAccueil
+		m.oublierCompte()
 		m.flash = ui.Succes("À bientôt !")
 	case inscritMsg:
 		m.chargement = false
@@ -240,6 +243,19 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	return nil, true
+}
+
+// Efface tout ce qui appartient au compte et revient à l'accueil : la personne suivante
+// sur la même application ne voit ni les commandes ni la recherche de la précédente.
+func (m *Model) oublierCompte() {
+	m.utilisateur = model.Utilisateur{}
+	m.filtre = model.FiltreProduit{}
+	m.produits = nil
+	m.commandes = nil
+	ui.RemplirTableau(&m.tableCatalogue, nil)
+	ui.RemplirTableau(&m.tableCommandes, nil)
+	m.majPanier(model.Panier{})
+	m.ecran = ecranAccueil
 }
 
 func (m *Model) majPanier(p model.Panier) {
@@ -283,9 +299,12 @@ func (m *Model) toucheEcran(msg tea.KeyPressMsg) tea.Cmd {
 			m.ecran = ecranCommandes
 			return m.chargerCommandes()
 		case 3:
-			return m.lancer(appel(func() (tea.Msg, error) {
-				return deconnecteMsg{}, m.api.Deconnecter()
-			}))
+			// L'erreur est ignorée : même si le serveur ne répond pas, le jeton est oublié
+			// et on revient à l'accueil (la session expire seule côté serveur).
+			return m.lancer(func() tea.Msg {
+				_ = m.api.Deconnecter()
+				return deconnecteMsg{}
+			})
 		}
 
 	case ecranCatalogue:

@@ -8,13 +8,16 @@ import (
 	"fmt"
 
 	_ "github.com/lib/pq" // driver PostgreSQL pour database/sql
+
+	"naturaessence-cli/internal/model"
 )
 
 var (
 	ErrIntrouvable  = errors.New("ressource introuvable")
 	ErrEmailPris    = errors.New("cet email est déjà utilisé")
 	ErrPanierVide   = errors.New("le panier est vide")
-	ErrCodeInvalide = errors.New("code invalide")
+	ErrCodeInvalide = errors.New("code invalide ou expiré")
+	ErrQuantite     = fmt.Errorf("la quantité d'un produit doit être comprise entre 1 et %d", model.QuantiteMax)
 	ErrNonConfirme  = errors.New("compte non confirmé")
 	ErrIdentifiants = errors.New("email ou mot de passe incorrect")
 )
@@ -70,6 +73,13 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
 	code_reinit       TEXT NOT NULL DEFAULT '',
 	cree_le           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Expiration et nombre d'essais des codes. ALTER et non CREATE : les bases déjà créées
+-- reçoivent aussi ces colonnes. Un code créé avant cet ajout est considéré comme expiré.
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS code_confirmation_expire TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS essais_confirmation INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS code_reinit_expire TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS essais_reinit INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS sessions (
 	jeton          TEXT PRIMARY KEY,
