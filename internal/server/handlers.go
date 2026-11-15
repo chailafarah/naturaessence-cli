@@ -55,7 +55,7 @@ func (s *Server) inscription(w http.ResponseWriter, r *http.Request) {
 		gererErreur(w, fmt.Errorf("envoi email : %w", err))
 		return
 	}
-	ecrireJSON(w, http.StatusCreated, api.Message{Message: "Compte créé. Un code de confirmation a été envoyé à " + u.Email})
+	ecrireJSON(w, http.StatusCreated, api.Message{Message: "Compte créé. Un code de confirmation, valable 15 minutes, a été envoyé à " + u.Email})
 }
 
 func (s *Server) confirmation(w http.ResponseWriter, r *http.Request) {
@@ -76,6 +76,22 @@ func (s *Server) connexion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jeton, u, err := s.store.Connecter(r.Context(), req.Email, req.MotDePasse)
+	if errors.Is(err, store.ErrNonConfirme) {
+		// Bon mot de passe, compte non confirmé : si le code a expiré, un nouveau est envoyé.
+		code, errCode := s.store.RenouvelerCodeConfirmation(r.Context(), req.Email)
+		if errCode != nil {
+			gererErreur(w, errCode)
+			return
+		}
+		if code != "" {
+			if err := s.mail.Envoyer(u.Email, "Confirmez votre inscription", "Votre code de confirmation : "+code); err != nil {
+				gererErreur(w, fmt.Errorf("envoi email : %w", err))
+				return
+			}
+			ecrireErreur(w, http.StatusUnauthorized, "compte non confirmé : un nouveau code vous a été envoyé par email")
+			return
+		}
+	}
 	if err != nil {
 		gererErreur(w, err)
 		return
@@ -98,19 +114,19 @@ func (s *Server) motDePasseOubli(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code, err := s.store.DemanderReinitialisation(r.Context(), req.Email)
-	switch {
-	case errors.Is(err, store.ErrIntrouvable):
-		// Email inconnu : même réponse, pour ne pas révéler quels comptes existent.
-	case err != nil:
+	if err != nil {
 		gererErreur(w, err)
 		return
-	default:
+	}
+	// Code vide : email inconnu ou code précédent encore valable. La réponse reste la même,
+	// pour ne pas révéler quels comptes existent.
+	if code != "" {
 		if err := s.mail.Envoyer(req.Email, "Réinitialisation du mot de passe", "Votre code : "+code); err != nil {
 			gererErreur(w, fmt.Errorf("envoi email : %w", err))
 			return
 		}
 	}
-	ecrireJSON(w, http.StatusOK, api.Message{Message: "Si ce compte existe, un code a été envoyé par email."})
+	ecrireJSON(w, http.StatusOK, api.Message{Message: "Si ce compte existe, un code valable 15 minutes a été envoyé par email."})
 }
 
 func (s *Server) motDePasseReinit(w http.ResponseWriter, r *http.Request) {

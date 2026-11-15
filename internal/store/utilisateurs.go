@@ -17,6 +17,14 @@ import (
 
 const DureeSession = 24 * time.Hour
 
+// Un code à 6 chiffres se devine en 1 000 000 d'essais au plus. Deux limites l'empêchent :
+// un code ne vaut que DureeCode et EssaisCode essais, et un nouveau code n'est créé
+// qu'une fois l'ancien expiré (en redemander un ne donne donc pas de nouveaux essais).
+const (
+	DureeCode  = 15 * time.Minute
+	EssaisCode = 5
+)
+
 // 23505 : code d'erreur PostgreSQL quand une valeur UNIQUE existe déjà (ici l'email).
 func estDoublon(err error) bool {
 	var pqErr *pq.Error
@@ -52,9 +60,9 @@ func (s *Store) CreerUtilisateur(ctx context.Context, email, motDePasse, role st
 		}
 	}
 	row := s.db.QueryRowContext(ctx,
-		`INSERT INTO utilisateurs (email, mot_de_passe, role, confirme, code_confirmation)
-		 VALUES ($1, $2, $3, $4, $5) RETURNING `+colonnesUtilisateur,
-		normaliserEmail(email), hash, role, confirme, code)
+		`INSERT INTO utilisateurs (email, mot_de_passe, role, confirme, code_confirmation, code_confirmation_expire)
+		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING `+colonnesUtilisateur,
+		normaliserEmail(email), hash, role, confirme, code, time.Now().Add(DureeCode))
 	u, err := scannerUtilisateur(row)
 	if estDoublon(err) {
 		return u, "", ErrEmailPris
@@ -65,15 +73,54 @@ func (s *Store) CreerUtilisateur(ctx context.Context, email, motDePasse, role st
 	return u, code, nil
 }
 
+// L'essai est compté avant la vérification : même avec des requêtes envoyées en même temps,
+// un code ne peut pas être essayé plus de EssaisCode fois.
 func (s *Store) ConfirmerCompte(ctx context.Context, email, code string) error {
+	email = normaliserEmail(email)
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE utilisateurs SET essais_confirmation = essais_confirmation + 1
+		 WHERE email = $1 AND code_confirmation <> '' AND essais_confirmation <= $2`,
+		email, EssaisCode); err != nil {
+		return fmt.Errorf("essai de confirmation : %w", err)
+	}
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE utilisateurs SET confirme = TRUE, code_confirmation = ''
-		 WHERE email = $1 AND code_confirmation = $2 AND code_confirmation <> ''`,
-		normaliserEmail(email), strings.TrimSpace(code))
+		 WHERE email = $1 AND code_confirmation = $2 AND code_confirmation <> ''
+		   AND code_confirmation_expire > NOW() AND essais_confirmation <= $3`,
+		email, strings.TrimSpace(code), EssaisCode)
 	if err != nil {
 		return fmt.Errorf("confirmation : %w", err)
 	}
 	return verifierModification(res, ErrCodeInvalide)
+}
+
+// Appelée quand un compte non confirmé se connecte avec le bon mot de passe.
+// Renvoie un nouveau code si l'ancien a expiré, ou "" s'il est encore valable (rien à renvoyer).
+func (s *Store) RenouvelerCodeConfirmation(ctx context.Context, email string) (string, error) {
+	code, err := ref.Code()
+	if err != nil {
+		return "", err
+	}
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE utilisateurs SET code_confirmation = $1, code_confirmation_expire = $2, essais_confirmation = 0
+		 WHERE email = $3 AND confirme = FALSE AND code_confirmation_expire <= NOW()`,
+		code, time.Now().Add(DureeCode), normaliserEmail(email))
+	if err != nil {
+		return "", fmt.Errorf("nouveau code de confirmation : %w", err)
+	}
+	return codeSiModifie(res, code)
+}
+
+// Renvoie le code seulement si la requête l'a vraiment enregistré.
+func codeSiModifie(res sql.Result, code string) (string, error) {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return "", fmt.Errorf("lignes modifiées : %w", err)
+	}
+	if n == 0 {
+		return "", nil
+	}
+	return code, nil
 }
 
 func (s *Store) Connecter(ctx context.Context, email, motDePasse string) (string, model.Utilisateur, error) {
@@ -125,40 +172,55 @@ func (s *Store) Deconnecter(ctx context.Context, jeton string) error {
 	return nil
 }
 
+// Renvoie le code à envoyer, ou "" s'il n'y a rien à envoyer : email inconnu,
+// ou code précédent encore valable (un seul code par période de DureeCode).
 func (s *Store) DemanderReinitialisation(ctx context.Context, email string) (string, error) {
 	code, err := ref.Code()
 	if err != nil {
 		return "", err
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE utilisateurs SET code_reinit = $1 WHERE email = $2`,
-		code, normaliserEmail(email))
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE utilisateurs SET code_reinit = $1, code_reinit_expire = $2, essais_reinit = 0
+		 WHERE email = $3 AND (code_reinit = '' OR code_reinit_expire <= NOW())`,
+		code, time.Now().Add(DureeCode), normaliserEmail(email))
 	if err != nil {
 		return "", fmt.Errorf("demande de réinitialisation : %w", err)
 	}
-	if err := verifierModification(res, ErrIntrouvable); err != nil {
-		return "", err
-	}
-	return code, nil
+	return codeSiModifie(res, code)
 }
 
+// Comme pour la confirmation, l'essai est compté avant la vérification.
 func (s *Store) Reinitialiser(ctx context.Context, email, code, nouveau string) error {
+	email = normaliserEmail(email)
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE utilisateurs SET essais_reinit = essais_reinit + 1
+		 WHERE email = $1 AND code_reinit <> '' AND essais_reinit <= $2`,
+		email, EssaisCode); err != nil {
+		return fmt.Errorf("essai de réinitialisation : %w", err)
+	}
+	// Le code est vérifié et effacé avant le hachage du mot de passe, qui est un calcul long :
+	// un mauvais code ne fait pas travailler le serveur.
+	var id int64
+	err := s.db.QueryRowContext(ctx,
+		`UPDATE utilisateurs SET code_reinit = ''
+		 WHERE email = $1 AND code_reinit = $2 AND code_reinit <> ''
+		   AND code_reinit_expire > NOW() AND essais_reinit <= $3
+		 RETURNING id`,
+		email, strings.TrimSpace(code), EssaisCode).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrCodeInvalide
+	}
+	if err != nil {
+		return fmt.Errorf("réinitialisation : %w", err)
+	}
 	hash, err := auth.HacherMotDePasse(nouveau)
 	if err != nil {
 		return err
 	}
-	res, err := s.db.ExecContext(ctx,
-		`UPDATE utilisateurs SET mot_de_passe = $1, code_reinit = ''
-		 WHERE email = $2 AND code_reinit = $3 AND code_reinit <> ''`,
-		hash, normaliserEmail(email), strings.TrimSpace(code))
-	if err != nil {
-		return fmt.Errorf("réinitialisation : %w", err)
+	if _, err := s.db.ExecContext(ctx, `UPDATE utilisateurs SET mot_de_passe = $1 WHERE id = $2`, hash, id); err != nil {
+		return fmt.Errorf("nouveau mot de passe : %w", err)
 	}
-	if err := verifierModification(res, ErrCodeInvalide); err != nil {
-		return err
-	}
-	_, err = s.db.ExecContext(ctx, `DELETE FROM sessions WHERE utilisateur_id = (SELECT id FROM utilisateurs WHERE email = $1)`,
-		normaliserEmail(email))
-	if err != nil {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE utilisateur_id = $1`, id); err != nil {
 		return fmt.Errorf("fermeture des sessions : %w", err)
 	}
 	return nil

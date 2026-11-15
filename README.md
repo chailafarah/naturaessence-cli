@@ -32,7 +32,7 @@ go run ./cmd/server
 
 Le serveur tourne sur le port 8080. Au premier lancement, il crée un compte admin (`admin@naturaessence.local` / `admin123`) et quelques produits.
 
-Les codes de confirmation ne sont pas envoyés par email : ils s'affichent dans le terminal du serveur.
+Les codes de confirmation ne sont pas envoyés par email : ils s'affichent dans le terminal du serveur. Un code est valable 15 minutes et 5 essais ; pour un compte non confirmé, se connecter après ce délai envoie un nouveau code.
 
 Pour lancer la base et le serveur ensemble avec Docker :
 
