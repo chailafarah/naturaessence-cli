@@ -15,9 +15,19 @@ import (
 	"naturaessence-cli/internal/store"
 )
 
-func validerIdentifiants(email, motDePasse string) error {
-	if _, err := mail.ParseAddress(email); err != nil {
+// mail.ParseAddress accepte aussi "Bob <bob@x.com>" : on exige l'adresse seule,
+// sinon un même email pourrait créer plusieurs comptes sous des écritures différentes.
+func validerEmail(email string) error {
+	adresse, err := mail.ParseAddress(email)
+	if err != nil || adresse.Address != strings.TrimSpace(email) {
 		return errors.New("email invalide")
+	}
+	return nil
+}
+
+func validerIdentifiants(email, motDePasse string) error {
+	if err := validerEmail(email); err != nil {
+		return err
 	}
 	if len(motDePasse) < 6 {
 		return errors.New("le mot de passe doit faire au moins 6 caractères")
@@ -369,8 +379,8 @@ func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, _ m
 	if !lireJSON(w, r, &req) {
 		return
 	}
-	if _, err := mail.ParseAddress(req.Email); err != nil {
-		ecrireErreur(w, http.StatusBadRequest, "email invalide")
+	if err := validerEmail(req.Email); err != nil {
+		ecrireErreur(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if req.MotDePasse != "" && len(req.MotDePasse) < 6 {
