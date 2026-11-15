@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
@@ -23,8 +24,24 @@ func env(nom, defaut string) string {
 	return defaut
 }
 
+// Adresse de la base : DATABASE_URL si elle est fournie, sinon construite avec DB_HOST et DB_PASSWORD.
+// net/url encode le mot de passe : il peut contenir @, / ou #, qui casseraient une URL écrite à la main.
+func adresseBase() string {
+	if v := os.Getenv("DATABASE_URL"); v != "" {
+		return v
+	}
+	u := url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword("naturaessence", env("DB_PASSWORD", "naturaessence")),
+		Host:     env("DB_HOST", "localhost:5434"),
+		Path:     "naturaessence",
+		RawQuery: "sslmode=disable",
+	}
+	return u.String()
+}
+
 func main() {
-	dsn := env("DATABASE_URL", "postgres://naturaessence:naturaessence@localhost:5434/naturaessence?sslmode=disable")
+	dsn := adresseBase()
 	addr := env("HTTP_ADDR", ":8080")
 
 	// 10 s maximum pour se connecter et préparer la base.
