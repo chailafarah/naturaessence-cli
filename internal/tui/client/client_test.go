@@ -132,3 +132,22 @@ func TestSessionExpireeRetourAccueil(t *testing.T) {
 		t.Fatalf("écran %d, utilisateur %d, flash « %s » : attendu l'accueil avec le message", m.ecran, m.utilisateur.ID, m.flash)
 	}
 }
+
+// Tant que le serveur n'a pas répondu, + et - sont ignorés : pas de quantité envoyée deux fois.
+func TestPanierUneModificationALaFois(t *testing.T) {
+	m := connecte()
+	m.Update(panierMsg(model.Panier{Lignes: []model.LignePanier{{Produit: model.Produit{ID: 3}, Quantite: 1}}}))
+	m.ecran = ecranPanier
+
+	if cmd := touche(m, "+"); cmd == nil {
+		t.Fatal("+ doit lancer une modification")
+	}
+	if !m.chargement {
+		t.Fatal("la modification doit afficher le chargement")
+	}
+	for _, s := range []string{"+", "-", "x"} {
+		if cmd := touche(m, s); cmd != nil {
+			t.Errorf("%s pendant le chargement doit être ignoré", s)
+		}
+	}
+}
