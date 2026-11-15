@@ -370,7 +370,7 @@ func (s *Server) creerUtilisateur(w http.ResponseWriter, r *http.Request, _ mode
 	ecrireJSON(w, http.StatusCreated, u)
 }
 
-func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, _ model.Utilisateur) {
+func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, admin model.Utilisateur) {
 	id, ok := idDepuisChemin(w, r, "id")
 	if !ok {
 		return
@@ -389,6 +389,11 @@ func (s *Server) modifierUtilisateur(w http.ResponseWriter, r *http.Request, _ m
 	}
 	if !validerRole(req.Role) {
 		ecrireErreur(w, http.StatusBadRequest, "rôle invalide")
+		return
+	}
+	// Vérifié ici et pas seulement dans la CLI : sans administrateur, plus personne ne peut gérer la boutique.
+	if id == admin.ID && req.Role != model.RoleAdmin {
+		ecrireErreur(w, http.StatusBadRequest, "vous ne pouvez pas retirer votre propre rôle administrateur")
 		return
 	}
 	if err := s.store.ModifierUtilisateur(r.Context(), id, req.Email, req.Role, req.MotDePasse); err != nil {
