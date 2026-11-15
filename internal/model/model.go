@@ -9,6 +9,10 @@ import (
 // TVA en pourcentage, identique pour tout le catalogue.
 const TauxTVA = 20
 
+// Quantité maximale d'un même produit dans un panier ou une commande.
+// Vérifiée par le serveur : la limite des formulaires seule peut être contournée.
+const QuantiteMax = 999
+
 // Ajouter 50 avant de diviser par 100 arrondit la TVA au centime le plus proche.
 func TTC(prixHT int64) int64 {
 	tva := (prixHT*TauxTVA + 50) / 100

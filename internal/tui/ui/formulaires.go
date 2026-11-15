@@ -7,9 +7,11 @@ import (
 	"strings"
 
 	"charm.land/huh/v2"
+
+	"naturaessence-cli/internal/model"
 )
 
-const QuantiteMax = 999
+const QuantiteMax = model.QuantiteMax
 
 func Formulaire(groupes ...*huh.Group) *huh.Form {
 	return huh.NewForm(groupes...).

@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	_ "github.com/lib/pq" // driver PostgreSQL pour database/sql
+
+	"naturaessence-cli/internal/model"
 )
 
 var (
@@ -15,6 +17,7 @@ var (
 	ErrEmailPris    = errors.New("cet email est déjà utilisé")
 	ErrPanierVide   = errors.New("le panier est vide")
 	ErrCodeInvalide = errors.New("code invalide")
+	ErrQuantite     = fmt.Errorf("la quantité d'un produit doit être comprise entre 1 et %d", model.QuantiteMax)
 	ErrNonConfirme  = errors.New("compte non confirmé")
 	ErrIdentifiants = errors.New("email ou mot de passe incorrect")
 )

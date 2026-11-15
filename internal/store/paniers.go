@@ -76,8 +76,8 @@ func (s *Store) Panier(ctx context.Context, utilisateurID int64) (model.Panier, 
 }
 
 func (s *Store) AjouterAuPanier(ctx context.Context, utilisateurID, produitID int64, quantite int) error {
-	if quantite <= 0 {
-		return fmt.Errorf("quantité invalide : %d", quantite)
+	if quantite < 1 || quantite > model.QuantiteMax {
+		return ErrQuantite
 	}
 	if _, err := s.ProduitParID(ctx, produitID); err != nil {
 		return err
@@ -86,18 +86,24 @@ func (s *Store) AjouterAuPanier(ctx context.Context, utilisateurID, produitID in
 	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx,
+	// Produit déjà au panier : les quantités s'additionnent, sauf si le total dépasse le maximum.
+	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO panier_lignes (panier_id, produit_id, quantite) VALUES ($1, $2, $3)
-		 ON CONFLICT (panier_id, produit_id) DO UPDATE SET quantite = panier_lignes.quantite + EXCLUDED.quantite`,
-		id, produitID, quantite)
+		 ON CONFLICT (panier_id, produit_id) DO UPDATE SET quantite = panier_lignes.quantite + EXCLUDED.quantite
+		 WHERE panier_lignes.quantite + EXCLUDED.quantite <= $4`,
+		id, produitID, quantite, model.QuantiteMax)
 	if err != nil {
 		return fmt.Errorf("ajout au panier : %w", err)
 	}
-	return nil
+	// Aucune ligne modifiée : le total aurait dépassé le maximum.
+	return verifierModification(res, ErrQuantite)
 }
 
 // Quantité 0 : produit retiré du panier.
 func (s *Store) ModifierQuantite(ctx context.Context, utilisateurID, produitID int64, quantite int) error {
+	if quantite > model.QuantiteMax {
+		return ErrQuantite
+	}
 	id, _, err := idPanier(ctx, s.db, utilisateurID)
 	if err != nil {
 		return err
