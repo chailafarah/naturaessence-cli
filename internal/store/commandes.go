@@ -86,8 +86,8 @@ func (s *Store) CreerCommandeAdmin(ctx context.Context, utilisateurID int64, qua
 	}
 	var lignes []model.LignePanier
 	for produitID, q := range quantites {
-		if q <= 0 {
-			return model.Commande{}, fmt.Errorf("quantité invalide pour le produit %d", produitID)
+		if q < 1 || q > model.QuantiteMax {
+			return model.Commande{}, fmt.Errorf("produit %d : %w", produitID, ErrQuantite)
 		}
 		p, err := s.ProduitParID(ctx, produitID)
 		if err != nil {
