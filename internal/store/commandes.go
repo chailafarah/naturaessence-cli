@@ -44,6 +44,15 @@ func (s *Store) PayerPanier(ctx context.Context, utilisateurID int64, carteFin s
 	if err != nil {
 		return model.Commande{}, err
 	}
+	// FOR UPDATE verrouille le panier et ses lignes jusqu'à la fin de la transaction.
+	// Un second paiement ou une modification du panier au même moment attend, puis trouve
+	// le panier déjà vidé : pas de commande en double, pas de produit perdu.
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM paniers WHERE id = $1 FOR UPDATE`, panierID); err != nil {
+		return model.Commande{}, fmt.Errorf("verrou panier : %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM panier_lignes WHERE panier_id = $1 FOR UPDATE`, panierID); err != nil {
+		return model.Commande{}, fmt.Errorf("verrou lignes : %w", err)
+	}
 	lignes, err := lignesPanier(ctx, tx, panierID)
 	if err != nil {
 		return model.Commande{}, err
