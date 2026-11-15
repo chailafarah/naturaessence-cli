@@ -4,6 +4,7 @@ package apiclient
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,6 +27,10 @@ type Client struct {
 func New(base string) *Client {
 	return &Client{base: base, http: &http.Client{Timeout: 10 * time.Second}}
 }
+
+// Le serveur ne reconnaît plus le jeton : session de 24 h terminée, ou fermée après
+// un changement de mot de passe. Les CLI reviennent alors à l'écran de connexion.
+var ErrSessionExpiree = errors.New("session expirée, reconnectez-vous")
 
 type APIError struct {
 	Statut  int
@@ -61,6 +66,11 @@ func (c *Client) requete(methode, chemin string, entree, sortie any) error {
 	}
 	defer resp.Body.Close()
 
+	// 401 alors qu'un jeton a été envoyé : ce jeton n'est plus valable, on l'oublie.
+	if resp.StatusCode == http.StatusUnauthorized && c.jeton != "" {
+		c.jeton = ""
+		return ErrSessionExpiree
+	}
 	if resp.StatusCode >= 400 {
 		var e api.ReponseErreur
 		if err := json.NewDecoder(resp.Body).Decode(&e); err != nil || e.Erreur == "" {
@@ -100,9 +110,14 @@ func (c *Client) Connecter(email, motDePasse string) (model.Utilisateur, error) 
 	return s.Utilisateur, nil
 }
 
+// Le jeton est oublié même si le serveur ne répond pas. Une session déjà expirée
+// n'est pas une erreur : le résultat voulu, être déconnecté, est atteint.
 func (c *Client) Deconnecter() error {
 	err := c.requete(http.MethodPost, "/api/deconnexion", nil, nil)
 	c.jeton = ""
+	if errors.Is(err, ErrSessionExpiree) {
+		return nil
+	}
 	return err
 }
 

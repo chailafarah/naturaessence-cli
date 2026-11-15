@@ -123,3 +123,12 @@ func TestDeconnexionOublieLeCompte(t *testing.T) {
 		t.Errorf("filtre conservé : %+v", m.filtre)
 	}
 }
+
+func TestSessionExpireeRetourAccueil(t *testing.T) {
+	m := connecte()
+	m.ecran = ecranPanier
+	m.Update(erreurMsg{apiclient.ErrSessionExpiree})
+	if m.ecran != ecranAccueil || m.utilisateur.ID != 0 || m.flash == "" {
+		t.Fatalf("écran %d, utilisateur %d, flash « %s » : attendu l'accueil avec le message", m.ecran, m.utilisateur.ID, m.flash)
+	}
+}

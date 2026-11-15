@@ -192,8 +192,11 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case erreurMsg:
 		m.chargement = false
+		if errors.Is(msg.err, apiclient.ErrSessionExpiree) {
+			m.admin = model.Utilisateur{}
+		}
 		if m.admin.ID == 0 {
-			// Connexion refusée : le formulaire revient, avec l'erreur en dessous.
+			// Connexion refusée ou session expirée : le formulaire revient, avec l'erreur en dessous.
 			cmd := m.formulaireConnexion()
 			m.flash = ui.Erreur(msg.err)
 			return cmd, true
@@ -260,9 +263,12 @@ func (m *Model) toucheEcran(msg tea.KeyPressMsg) tea.Cmd {
 		case 3:
 			return m.preparerNouvelleCommande()
 		case 4:
-			return m.lancer(appel(func() (tea.Msg, error) {
-				return deconnecteMsg{}, m.api.Deconnecter()
-			}))
+			// L'erreur est ignorée : même si le serveur ne répond pas, le jeton est oublié
+			// et on revient à la connexion (la session expire seule côté serveur).
+			return m.lancer(func() tea.Msg {
+				_ = m.api.Deconnecter()
+				return deconnecteMsg{}
+			})
 		}
 	case ecranCommandes:
 		return m.toucheCommandes(msg)

@@ -2,6 +2,7 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -185,6 +186,9 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case erreurMsg:
 		m.chargement = false
+		if errors.Is(msg.err, apiclient.ErrSessionExpiree) {
+			m.oublierCompte() // retour à l'accueil pour se reconnecter
+		}
 		m.flash = ui.Erreur(msg.err)
 	case infoMsg:
 		m.chargement = false
@@ -295,9 +299,12 @@ func (m *Model) toucheEcran(msg tea.KeyPressMsg) tea.Cmd {
 			m.ecran = ecranCommandes
 			return m.chargerCommandes()
 		case 3:
-			return m.lancer(appel(func() (tea.Msg, error) {
-				return deconnecteMsg{}, m.api.Deconnecter()
-			}))
+			// L'erreur est ignorée : même si le serveur ne répond pas, le jeton est oublié
+			// et on revient à l'accueil (la session expire seule côté serveur).
+			return m.lancer(func() tea.Msg {
+				_ = m.api.Deconnecter()
+				return deconnecteMsg{}
+			})
 		}
 
 	case ecranCatalogue:

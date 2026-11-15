@@ -165,3 +165,14 @@ func TestLignesUtilisateurs(t *testing.T) {
 		t.Errorf("lignes = %v", lignes)
 	}
 }
+
+func TestSessionExpiree(t *testing.T) {
+	m := nouveau()
+	m.Update(connecteMsg(model.Utilisateur{ID: 1, Email: "admin@test.fr", Role: model.RoleAdmin}))
+	m.ecran = ecranCommandes
+	m.Update(erreurMsg{apiclient.ErrSessionExpiree})
+	if m.admin.ID != 0 || m.ecran != ecranFormulaire || m.formTitre != "Connexion administrateur" || m.flash == "" {
+		t.Fatalf("admin %d, écran %d « %s », flash « %s » : attendu la connexion avec le message",
+			m.admin.ID, m.ecran, m.formTitre, m.flash)
+	}
+}
