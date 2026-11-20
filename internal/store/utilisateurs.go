@@ -233,7 +233,7 @@ func (s *Store) ListerUtilisateurs(ctx context.Context) ([]model.Utilisateur, er
 	}
 	defer rows.Close()
 
-	var liste []model.Utilisateur
+	liste := make([]model.Utilisateur, 0)
 	for rows.Next() {
 		u, err := scannerUtilisateur(rows)
 		if err != nil {
