@@ -29,3 +29,35 @@ func TestTotalPanier(t *testing.T) {
 		t.Errorf("total = %d, attendu 894", got)
 	}
 }
+
+func TestStatuts(t *testing.T) {
+	tests := []struct {
+		statut  string
+		valide  bool
+		libelle string
+	}{
+		{StatutEnAttente, true, "En attente"},
+		{StatutPaye, true, "Payé"},
+		{StatutEnLivraison, true, "En cours de livraison"},
+		{StatutLivre, true, "Livré"},
+		{StatutAnnule, true, "Annulé"},
+		{"expedie", false, "expedie"},
+		{"", false, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.statut, func(t *testing.T) {
+			if got := StatutValide(tt.statut); got != tt.valide {
+				t.Errorf("StatutValide(%q) = %v, attendu %v", tt.statut, got, tt.valide)
+			}
+			if got := LibelleStatut(tt.statut); got != tt.libelle {
+				t.Errorf("LibelleStatut(%q) = %q, attendu %q", tt.statut, got, tt.libelle)
+			}
+		})
+	}
+}
+
+func TestTotalCommandeVide(t *testing.T) {
+	if got := (Commande{}).TotalTTC(); got != 0 {
+		t.Errorf("total d'une commande sans ligne = %d, attendu 0", got)
+	}
+}

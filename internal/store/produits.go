@@ -92,7 +92,7 @@ func (s *Store) ChercherProduits(ctx context.Context, f model.FiltreProduit) ([]
 	}
 	defer rows.Close()
 
-	var produits []model.Produit
+	produits := make([]model.Produit, 0)
 	for rows.Next() {
 		p, err := scannerProduit(rows)
 		if err != nil {

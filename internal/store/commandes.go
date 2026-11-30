@@ -93,7 +93,7 @@ func (s *Store) CreerCommandeAdmin(ctx context.Context, utilisateurID int64, qua
 	if len(quantites) == 0 {
 		return model.Commande{}, ErrPanierVide
 	}
-	var lignes []model.LignePanier
+	lignes := make([]model.LignePanier, 0)
 	for produitID, q := range quantites {
 		if q < 1 || q > model.QuantiteMax {
 			return model.Commande{}, fmt.Errorf("produit %d : %w", produitID, ErrQuantite)
@@ -137,7 +137,7 @@ func (s *Store) listerCommandes(ctx context.Context, requete string, args ...any
 	if err != nil {
 		return nil, fmt.Errorf("liste commandes : %w", err)
 	}
-	var commandes []model.Commande
+	commandes := make([]model.Commande, 0)
 	for rows.Next() {
 		var c model.Commande
 		if err := rows.Scan(&c.ID, &c.Ref, &c.UtilisateurID, &c.Email, &c.Statut, &c.RaisonAnnul, &c.Date); err != nil {
@@ -171,7 +171,7 @@ func (s *Store) lignesCommande(ctx context.Context, commandeID int64) ([]model.L
 	}
 	defer rows.Close()
 
-	var lignes []model.LignePanier
+	lignes := make([]model.LignePanier, 0)
 	for rows.Next() {
 		var l model.LignePanier
 		p := &l.Produit

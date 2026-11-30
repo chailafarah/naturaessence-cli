@@ -48,7 +48,7 @@ Avec le serveur démarré, dans un autre terminal :
 go run ./cmd/client
 ```
 
-On peut créer un compte, chercher des produits, remplir son panier, payer et suivre ses commandes. Pour le paiement, la carte de test `4242 4242 4242 4242` fonctionne avec une date d'expiration future et n'importe quel CVC à 3 chiffres.
+On peut créer un compte, chercher des produits, remplir son panier, payer et suivre ses commandes. Un même produit peut être ajouté jusqu'à 999 fois. Pour le paiement, la carte de test `4242 4242 4242 4242` fonctionne avec une date d'expiration future et n'importe quel CVC à 3 chiffres.
 
 ## Lancer l'application admin
 

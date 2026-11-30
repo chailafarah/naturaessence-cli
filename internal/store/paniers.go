@@ -51,7 +51,7 @@ func lignesPanier(ctx context.Context, q requeteur, panierID int64) ([]model.Lig
 	}
 	defer rows.Close()
 
-	var lignes []model.LignePanier
+	lignes := make([]model.LignePanier, 0)
 	for rows.Next() {
 		var l model.LignePanier
 		p := &l.Produit
