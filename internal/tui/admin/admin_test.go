@@ -99,6 +99,39 @@ func TestValiderPrixHT(t *testing.T) {
 	}
 }
 
+func TestCategories(t *testing.T) {
+	existantes := []string{"Beurres", "Hydrolats"}
+	options := optionsCategories(existantes)
+	if len(options) != 3 || options[0].Value != "Beurres" || options[2].Value != nouvelleCategorie {
+		t.Errorf("options = %v", options)
+	}
+	tests := []struct {
+		nom, choix, saisie, attendu string
+	}{
+		{"choisie dans la liste", "Hydrolats", "", "Hydrolats"},
+		{"choix gardé malgré une ancienne saisie", "Hydrolats", "Savons", "Hydrolats"},
+		{"nouvelle", nouvelleCategorie, " Savons ", "Savons"},
+		{"nouvelle déjà existante", nouvelleCategorie, "beurres", "Beurres"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.nom, func(t *testing.T) {
+			if got := categorieChoisie(tt.choix, tt.saisie, existantes); got != tt.attendu {
+				t.Errorf("obtenu %q, attendu %q", got, tt.attendu)
+			}
+		})
+	}
+}
+
+func TestFormulaireProduit(t *testing.T) {
+	m := nouveau()
+	m.Update(connecteMsg(model.Utilisateur{ID: 1, Email: "admin@test.fr", Role: model.RoleAdmin}))
+	m.ecran = ecranProduits
+	m.Update(categoriesMsg{"Beurres"})
+	if m.ecran != ecranFormulaire || m.formTitre != "Ajouter un produit" {
+		t.Fatalf("écran %d « %s », attendu le formulaire du produit", m.ecran, m.formTitre)
+	}
+}
+
 func TestLignesProduits(t *testing.T) {
 	tests := []struct {
 		nom     string

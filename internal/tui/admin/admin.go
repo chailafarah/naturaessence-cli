@@ -43,6 +43,7 @@ type (
 		liste []model.Produit
 		info  string
 	}
+	categoriesMsg      []string
 	donneesCommandeMsg struct {
 		commandes    []model.Commande
 		utilisateurs []model.Utilisateur
@@ -231,6 +232,9 @@ func (m *Model) reponse(msg tea.Msg) (tea.Cmd, bool) {
 		ui.RemplirTableau(&m.tableProduits, lignesProduits(m.produits))
 		m.ajusterTableaux()
 		m.afficherInfo(msg.info)
+	case categoriesMsg:
+		m.chargement = false
+		return m.formulaireProduit(msg), true
 	case donneesCommandeMsg:
 		m.chargement = false
 		m.commandes = msg.commandes
