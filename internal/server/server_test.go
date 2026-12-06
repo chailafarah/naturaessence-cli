@@ -16,7 +16,7 @@ import (
 
 // Ces requêtes sont refusées avant d'arriver à la base : le serveur peut tourner sans store.
 func TestRequetesRefusees(t *testing.T) {
-	srv := New(nil, ExpediteurLog{})
+	srv := New(nil, ExpediteurLog{}, paiement.PayeurSimule{})
 	tests := []struct {
 		nom     string
 		methode string
@@ -62,7 +62,7 @@ func TestRequetesRefusees(t *testing.T) {
 
 func TestMauvaiseMethode(t *testing.T) {
 	rec := httptest.NewRecorder()
-	New(nil, ExpediteurLog{}).ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/produits", nil))
+	New(nil, ExpediteurLog{}, paiement.PayeurSimule{}).ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/produits", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("statut %d, attendu 405", rec.Code)
 	}
@@ -84,6 +84,9 @@ func TestCodesErreur(t *testing.T) {
 		{"quantité", store.ErrQuantite, http.StatusBadRequest},
 		{"raison manquante", store.ErrRaisonManquante, http.StatusBadRequest},
 		{"carte refusée", paiement.CarteError{Champ: "CVC", Message: "3 ou 4 chiffres attendus"}, http.StatusBadRequest},
+		{"paiement refusé", paiement.ErrRefuse, http.StatusPaymentRequired},
+		{"montant trop petit", paiement.ErrMontant, http.StatusBadRequest},
+		{"Stripe indisponible", fmt.Errorf("%w : délai dépassé", paiement.ErrIndisponible), http.StatusBadGateway},
 		{"erreur enveloppée", fmt.Errorf("produit 4 : %w", store.ErrIntrouvable), http.StatusNotFound},
 		{"erreur imprévue", errors.New("connexion perdue"), http.StatusInternalServerError},
 	}

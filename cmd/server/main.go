@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"naturaessence-cli/internal/paiement"
 	"naturaessence-cli/internal/server"
 	"naturaessence-cli/internal/store"
 )
@@ -40,9 +41,28 @@ func adresseBase() string {
 	return u.String()
 }
 
+// Stripe si une clé de test est fournie, sinon paiement simulé.
+func choisirPayeur(cle string) (paiement.Payeur, error) {
+	if cle == "" {
+		return paiement.PayeurSimule{}, nil
+	}
+	return paiement.NouveauPayeurStripe(cle)
+}
+
 func main() {
 	dsn := adresseBase()
 	addr := env("HTTP_ADDR", ":8080")
+
+	cleStripe := os.Getenv("STRIPE_SECRET_KEY")
+	payeur, err := choisirPayeur(cleStripe)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if cleStripe == "" {
+		log.Println("Paiement simulé (pas de clé Stripe)")
+	} else {
+		log.Println("Paiement avec Stripe en mode test")
+	}
 
 	// 10 s maximum pour se connecter et préparer la base.
 	ctxDemarrage, annuler := context.WithTimeout(context.Background(), 10*time.Second)
@@ -64,7 +84,7 @@ func main() {
 	// Délais : une connexion bloquée ne reste pas ouverte indéfiniment.
 	httpServer := &http.Server{
 		Addr:              addr,
-		Handler:           server.New(st, server.ExpediteurLog{}),
+		Handler:           server.New(st, server.ExpediteurLog{}, payeur),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

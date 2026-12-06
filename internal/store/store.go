@@ -135,6 +135,9 @@ CREATE TABLE IF NOT EXISTS paiements (
 	montant     BIGINT NOT NULL,
 	date        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Identifiant du paiement Stripe, vide si le paiement est simulé.
+ALTER TABLE paiements ADD COLUMN IF NOT EXISTS stripe_id TEXT NOT NULL DEFAULT '';
 `
 
 func (s *Store) Migrer(ctx context.Context) error {

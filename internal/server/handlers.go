@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -279,7 +280,10 @@ func (s *Server) payer(w http.ResponseWriter, r *http.Request, u model.Utilisate
 		gererErreur(w, err)
 		return
 	}
-	commande, err := s.store.PayerPanier(r.Context(), u.ID, carte.QuatreDerniers())
+	debiter := func(ctx context.Context, refPanier string, montant int64) (string, error) {
+		return s.payeur.Payer(ctx, refPanier, montant, carte)
+	}
+	commande, err := s.store.PayerPanier(r.Context(), u.ID, carte.QuatreDerniers(), debiter)
 	if err != nil {
 		gererErreur(w, err)
 		return
