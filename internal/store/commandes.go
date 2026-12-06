@@ -32,8 +32,11 @@ func insererCommande(ctx context.Context, tx *sql.Tx, utilisateurID int64, statu
 	return id, nil
 }
 
+// Débite le montant du panier et renvoie l'identifiant du paiement.
+type Debit func(ctx context.Context, refPanier string, montant int64) (string, error)
+
 // Une seule transaction : commande, paiement et vidage du panier, ou rien.
-func (s *Store) PayerPanier(ctx context.Context, utilisateurID int64, carteFin string) (model.Commande, error) {
+func (s *Store) PayerPanier(ctx context.Context, utilisateurID int64, carteFin string, debiter Debit) (model.Commande, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Commande{}, fmt.Errorf("début transaction : %w", err)
@@ -47,7 +50,9 @@ func (s *Store) PayerPanier(ctx context.Context, utilisateurID int64, carteFin s
 	// FOR UPDATE verrouille le panier et ses lignes jusqu'à la fin de la transaction.
 	// Un second paiement ou une modification du panier au même moment attend, puis trouve
 	// le panier déjà vidé : pas de commande en double, pas de produit perdu.
-	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM paniers WHERE id = $1 FOR UPDATE`, panierID); err != nil {
+	// La référence est lue après le verrou : elle change à chaque paiement.
+	var refPanier string
+	if err := tx.QueryRowContext(ctx, `SELECT ref FROM paniers WHERE id = $1 FOR UPDATE`, panierID).Scan(&refPanier); err != nil {
 		return model.Commande{}, fmt.Errorf("verrou panier : %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM panier_lignes WHERE panier_id = $1 FOR UPDATE`, panierID); err != nil {
@@ -66,11 +71,6 @@ func (s *Store) PayerPanier(ctx context.Context, utilisateurID int64, carteFin s
 	if err != nil {
 		return model.Commande{}, err
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO paiements (commande_id, carte_fin, montant) VALUES ($1, $2, $3)`,
-		commandeID, carteFin, panier.TotalTTC()); err != nil {
-		return model.Commande{}, fmt.Errorf("enregistrement paiement : %w", err)
-	}
-
 	if _, err := tx.ExecContext(ctx, `DELETE FROM panier_lignes WHERE panier_id = $1`, panierID); err != nil {
 		return model.Commande{}, fmt.Errorf("vidage panier : %w", err)
 	}
@@ -80,6 +80,17 @@ func (s *Store) PayerPanier(ctx context.Context, utilisateurID int64, carteFin s
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE paniers SET ref = $1 WHERE id = $2`, nouvelleRef, panierID); err != nil {
 		return model.Commande{}, fmt.Errorf("nouveau panier : %w", err)
+	}
+
+	// Débit en dernier : une erreur SQL avant ce point n'a rien débité.
+	// Le panier reste verrouillé pendant ce temps, son montant ne peut pas changer.
+	paiementID, err := debiter(ctx, refPanier, panier.TotalTTC())
+	if err != nil {
+		return model.Commande{}, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO paiements (commande_id, carte_fin, montant, stripe_id) VALUES ($1, $2, $3, $4)`,
+		commandeID, carteFin, panier.TotalTTC(), paiementID); err != nil {
+		return model.Commande{}, fmt.Errorf("enregistrement paiement : %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {

@@ -50,6 +50,21 @@ go run ./cmd/client
 
 On peut créer un compte, chercher des produits, remplir son panier, payer et suivre ses commandes. Un même produit peut être ajouté jusqu'à 999 fois. Pour le paiement, la carte de test `4242 4242 4242 4242` fonctionne avec une date d'expiration future et n'importe quel CVC à 3 chiffres.
 
+### Payer avec Stripe
+
+Sans configuration, le paiement est simulé. Pour payer avec Stripe en mode test, donnez une clé secrète de test (`sk_test_...`) avant de lancer le serveur :
+
+```bash
+export STRIPE_SECRET_KEY=sk_test_...
+go run ./cmd/server
+```
+
+Aucun argent n'est débité. Les paiements apparaissent dans le tableau de bord Stripe. Cartes de test :
+
+- `4242 4242 4242 4242` (Visa) et `5555 5555 5555 4444` (Mastercard) : paiement accepté
+- `4000 0000 0000 0002` : carte refusée
+- `4000 0000 0000 9995` : solde insuffisant
+
 ## Lancer l'application admin
 
 Avec le serveur démarré, dans un autre terminal :
@@ -58,7 +73,7 @@ Avec le serveur démarré, dans un autre terminal :
 go run ./cmd/admin
 ```
 
-Connectez-vous avec le compte admin. L'administrateur gère les commandes (changer le statut, en créer une pour un client), les utilisateurs et les produits.
+Connectez-vous avec le compte admin. L'administrateur gère les commandes (changer le statut, en créer une pour un client), les utilisateurs et les produits. À l'ajout d'un produit, la catégorie se choisit dans une liste.
 
 ## Accès par SSH
 
@@ -126,7 +141,7 @@ L'application répond sur le port 22, le port SSH par défaut : pas besoin d'ajo
 - `internal/ref` : les références comme `PDT-7D2K8N` et les codes de confirmation
 - `internal/auth` : les mots de passe et les sessions
 - `internal/store` : les requêtes vers PostgreSQL
-- `internal/paiement` : la vérification des cartes bancaires
+- `internal/paiement` : la vérification des cartes et le paiement (Stripe ou simulé)
 - `internal/api` : les données échangées avec le serveur
 - `internal/server` : le serveur HTTP
 - `internal/apiclient` : les appels au serveur depuis les applications

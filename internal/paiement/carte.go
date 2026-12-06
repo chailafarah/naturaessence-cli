@@ -1,4 +1,4 @@
-// Package paiement vérifie les informations de carte. Le paiement est simulé : aucune banque n'est contactée.
+// Package paiement vérifie les informations de carte et paie avec Stripe (mode test), ou simule le paiement.
 package paiement
 
 import (

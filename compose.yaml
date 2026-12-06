@@ -23,6 +23,7 @@ services:
     environment:
       DATABASE_URL: postgres://naturaessence:naturaessence@db:5432/naturaessence?sslmode=disable
       HTTP_ADDR: ":8080"
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
     ports:
       - "8080:8080"
     depends_on:

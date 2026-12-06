@@ -28,13 +28,14 @@ func (ExpediteurLog) Envoyer(destinataire, sujet, corps string) error {
 }
 
 type Server struct {
-	store *store.Store
-	mail  Expediteur
-	mux   *http.ServeMux
+	store  *store.Store
+	mail   Expediteur
+	payeur paiement.Payeur
+	mux    *http.ServeMux
 }
 
-func New(s *store.Store, mail Expediteur) *Server {
-	srv := &Server{store: s, mail: mail, mux: http.NewServeMux()}
+func New(s *store.Store, mail Expediteur, payeur paiement.Payeur) *Server {
+	srv := &Server{store: s, mail: mail, payeur: payeur, mux: http.NewServeMux()}
 	srv.routes()
 	return srv
 }
@@ -130,8 +131,14 @@ func gererErreur(w http.ResponseWriter, err error) {
 		errors.Is(err, store.ErrPanierVide),
 		errors.Is(err, store.ErrQuantite),
 		errors.Is(err, store.ErrRaisonManquante),
+		errors.Is(err, paiement.ErrMontant),
 		errors.As(err, &carteErr):
 		ecrireErreur(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, paiement.ErrRefuse):
+		ecrireErreur(w, http.StatusPaymentRequired, err.Error())
+	case errors.Is(err, paiement.ErrIndisponible):
+		log.Printf("paiement : %v", err)
+		ecrireErreur(w, http.StatusBadGateway, paiement.ErrIndisponible.Error())
 	default:
 		log.Printf("erreur interne : %v", err)
 		ecrireErreur(w, http.StatusInternalServerError, "erreur interne du serveur")
